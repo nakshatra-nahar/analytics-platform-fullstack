@@ -1,0 +1,157 @@
+# Default values for analytics-platform
+# Override these values for your environment using --set or -f values-prod.yaml
+
+# =============================================================================
+# Global settings
+# =============================================================================
+global:
+  # Environment name (dev, staging, prod)
+  environment: dev
+  # Image pull secrets for private registries
+  imagePullSecrets: []
+  # - name: registry-credentials
+
+# =============================================================================
+# API (FastAPI Backend)
+# =============================================================================
+api:
+  enabled: true
+  replicaCount: 2
+
+  image:
+    repository: your-registry/analytics-api
+    tag: "latest"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 8000
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  # Environment variables
+  env:
+    LOG_LEVEL: INFO
+    CORS_ORIGINS: "http://localhost:3000"
+    # Database and secrets should be injected via existingSecret
+
+  # Health checks
+  livenessProbe:
+    httpGet:
+      path: /health
+      port: 8000
+    initialDelaySeconds: 10
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /health
+      port: 8000
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+  # Autoscaling configuration
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: 80
+
+# =============================================================================
+# App (Next.js Dashboard)
+# =============================================================================
+app:
+  enabled: true
+  replicaCount: 2
+
+  image:
+    repository: your-registry/analytics-dashboard
+    tag: "latest"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 3000
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  # Environment variables
+  env:
+    NEXT_PUBLIC_ANALYTICS_API_URL: "http://analytics-api:8000"
+    NEXT_PUBLIC_ANALYTICS_API_KEY: ""
+
+# =============================================================================
+# Ingress
+# =============================================================================
+ingress:
+  enabled: true
+  className: nginx  # Options: nginx, alb, traefik, contour
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+    # For TLS with cert-manager:
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: analytics.example.com
+      paths:
+        - path: /api
+          pathType: Prefix
+          service: api
+        - path: /
+          pathType: Prefix
+          service: app
+  tls: []
+  # - secretName: analytics-tls
+  #   hosts:
+  #     - analytics.example.com
+
+# =============================================================================
+# Secrets
+# =============================================================================
+secrets:
+  # Reference an existing Kubernetes secret
+  existingSecret: ""
+  # Create a new secret (not recommended for production - use external secrets operator)
+  create: false
+  data: {}
+    # DATABASE_URL: "postgresql://..."
+    # JWT_SECRET: "..."
+
+# =============================================================================
+# Pod Disruption Budget (for high availability)
+# =============================================================================
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+  # maxUnavailable: 1
+
+# =============================================================================
+# Service Account
+# =============================================================================
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# =============================================================================
+# Network Policies (optional - for enhanced security)
+# =============================================================================
+networkPolicy:
+  enabled: false

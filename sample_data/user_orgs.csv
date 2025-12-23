@@ -1,0 +1,9 @@
+user_id,org_id,role,joined_at
+u001,org001,owner,2024-01-15T10:00:00Z
+u002,org001,admin,2024-02-20T14:30:00Z
+u005,org001,member,2024-05-12T08:45:00Z
+u003,org002,owner,2024-03-10T09:15:00Z
+u004,org002,admin,2024-04-05T11:00:00Z
+u008,org002,member,2024-08-30T15:00:00Z
+u006,org003,owner,2024-06-18T13:20:00Z
+u007,org003,member,2024-07-22T10:30:00Z
